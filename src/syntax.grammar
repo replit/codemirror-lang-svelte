@@ -101,6 +101,8 @@ Comment { commentStart commentContent* commentEnd }
   }
 
   attr {
+    LineComment |
+    BlockComment |
     DirectlyInterpolatedAttribute |
     SpreadInterpolatedAttribute |
     Directive |
@@ -348,6 +350,14 @@ blk<type> { @specialize[@name=BlockType]<BlockType, type> }
   EndTag[openedBy="StartTag StartCloseTag"] { "/"? ">" }
   SelfClosingEndTag[openedBy=StartTag] { "/>" }
   @precedence { SelfClosingEndTag, EndTag }
+
+  // Svelte allows JavaScript-style comments inside a tag's internals (between the
+  // tag name and the closing `>`, where attributes live). `//` runs to the end of
+  // the line, `/* */` can span multiple lines.
+  LineComment { "//" ![\n]* }
+  BlockComment { "/*" blockCommentRest }
+  blockCommentRest { ![*] blockCommentRest | "*" blockCommentAfterStar }
+  blockCommentAfterStar { "/" | "*" blockCommentAfterStar | ![/*] blockCommentRest }
 
   tagNameStart {
     "_" |

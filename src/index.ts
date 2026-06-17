@@ -16,7 +16,7 @@ import {
 import { configureNesting } from "./content.js"
 import { htmlCompletionSource } from "@codemirror/lang-html"
 import { EditorView } from "@codemirror/view"
-import { EditorSelection, Text } from "@codemirror/state"
+import { EditorSelection, EditorState, Prec, Text } from "@codemirror/state"
 
 type NestedLang = {
   tag: "script" | "style" | "textarea"
@@ -53,6 +53,29 @@ const defaultNesting: NestedLang[] = [
 ]
 
 export { svelteParser }
+
+const tagInternalCommentData = Prec.highest(
+  EditorState.languageData.of((state, pos) => {
+    let line = state.doc.lineAt(pos)
+    let insert = line.from + /^\s*/.exec(line.text)![0].length
+    for (
+      let node: SyntaxNode | null = syntaxTree(state).resolveInner(insert, 1);
+      node;
+      node = node.parent
+    ) {
+      if (node.name === "OpenTag" || node.name === "SelfClosingTag") {
+        let name =
+          node.getChild("TagName") ||
+          node.getChild("ComponentName") ||
+          node.getChild("SvelteElementName")
+        if (name && insert >= name.to && line.to < node.to)
+          return [{ commentTokens: { line: "//" } }]
+        return []
+      }
+    }
+    return []
+  })
+)
 
 export const svelteLanguage = LRLanguage.define({
   // @ts-expect-error
@@ -167,6 +190,7 @@ export const svelteLanguage = LRLanguage.define({
 
 export function svelte() {
   return new LanguageSupport(svelteLanguage, [
+    tagInternalCommentData,
     javascript().support,
     css().support,
     autoCloseTags

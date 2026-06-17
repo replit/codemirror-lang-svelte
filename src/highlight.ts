@@ -11,6 +11,8 @@ export const svelteHighlighting = styleTags({
   "Is": t.definitionOperator,
   "EntityReference CharacterReference": t.character,
   "Comment": t.blockComment,
+  "LineComment": t.lineComment,
+  "BlockComment": t.blockComment,
   "ProcessingInst": t.processingInstruction,
   "DoctypeDecl": t.documentMeta,
   "{ }": t.bracket,
