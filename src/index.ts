@@ -2,6 +2,7 @@ import { parser as svelteParser } from "./syntax.grammar"
 import {
   LRLanguage,
   LanguageSupport,
+  bracketMatchingHandle,
   indentNodeProp,
   foldNodeProp,
   syntaxTree
@@ -132,6 +133,13 @@ export const svelteLanguage = LRLanguage.define({
 
           return null
         }
+      }),
+
+      bracketMatchingHandle.add({
+        "OpenTag CloseTag": node =>
+          node.getChild("TagName") ||
+          node.getChild("ComponentName") ||
+          node.getChild("SvelteElementName")
       }),
 
       foldNodeProp.add({
